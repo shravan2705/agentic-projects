@@ -1,93 +1,25 @@
-# Contributing to Agentic AI Projects
+# Contributing
 
-We welcome contributions from the community! This document provides guidelines and instructions for contributing.
+Thanks for helping. Replacing a placeholder in `use_cases/` or `core/reasoning.py` with something that works is the most useful place to start.
 
-## Code of Conduct
-
-Be respectful, inclusive, and professional in all interactions.
-
-## Getting Started
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes
-4. Run tests and linting
-5. Commit your changes (`git commit -m 'Add amazing feature'`)
-6. Push to the branch (`git push origin feature/amazing-feature`)
-7. Open a Pull Request
-
-## Development Setup
+## Set up
 
 ```bash
-# Clone your fork
-git clone https://github.com/YOUR_USERNAME/agenti-ai-projects.git
-cd agenti-ai-projects
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\\Scripts\\activate
-
-# Install dependencies
+git clone https://github.com/YOUR_USERNAME/agentic-projects
+cd agentic-projects
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# Install pre-commit hooks
-pre-commit install
+python -m unittest discover -s tests
 ```
 
-## Code Style
+## Send a change
 
-- Follow PEP 8
-- Use type hints
-- Write docstrings for all functions and classes
-- Format with black
-- Lint with flake8
+1. Create a branch: `git checkout -b my-change`
+2. Make the change and add a test for it in `tests/`.
+3. Run the tests. They must pass without an API key or a network connection.
+4. Update the README if you changed what something does. Only describe what the code really does.
+5. Open a pull request and say what changed and why.
 
-## Testing
+## Report a problem
 
-```bash
-# Run tests
-pytest
-
-# Run tests with coverage
-pytest --cov
-
-# Run specific test file
-pytest tests/test_agent.py
-```
-
-## Pull Request Process
-
-1. Update documentation as needed
-2. Add tests for new functionality
-3. Ensure all tests pass
-4. Update CHANGELOG.md
-5. Describe your changes clearly in the PR
-
-## Reporting Issues
-
-Use GitHub Issues to report bugs. Include:
-- Clear description
-- Steps to reproduce
-- Expected vs actual behavior
-- Python version and environment
-
-## Feature Requests
-
-Suggestions are welcome! Describe:
-- Use case
-- Expected behavior
-- Potential implementation approach
-
-## Documentation
-
-Help improve documentation:
-- Fix typos
-- Clarify explanations
-- Add examples
-- Improve structure
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the MIT License.
-
-Thank you for contributing!
+[Open an issue](https://github.com/shravan2705/agentic-projects/issues) with the command you ran, what you expected, what happened, and your Python version.

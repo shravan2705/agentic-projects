@@ -25,14 +25,14 @@ class OpenAIChat(BaseLLM):
         """Generate a response using OpenAI API."""
         try:
             import openai
-            openai.api_key = self.api_key
+            client = openai.OpenAI(api_key=self.api_key)
             
             formatted_messages = [
                 {"role": m.role, "content": m.content}
                 for m in messages
             ]
             
-            response = openai.ChatCompletion.create(
+            response = client.chat.completions.create(
                 model=self.model,
                 messages=formatted_messages,
                 temperature=temperature,
@@ -44,7 +44,10 @@ class OpenAIChat(BaseLLM):
                 content=response.choices[0].message.content,
                 model=self.model,
                 stop_reason=response.choices[0].finish_reason,
-                usage=dict(response.usage),
+                usage={
+                    "input_tokens": response.usage.prompt_tokens,
+                    "output_tokens": response.usage.completion_tokens,
+                },
             )
         except ImportError:
             raise ImportError("openai package required. Install with: pip install openai")
