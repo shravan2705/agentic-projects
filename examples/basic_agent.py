@@ -1,12 +1,26 @@
 """Basic example of creating and using an agent."""
 
+import ast
+import operator
+import re
+
 from core.agent import Agent, AgentConfig
 from core.memory import ConversationMemory
 from core.tools import Tool
 from core.planner import Planner
-import logging
 
-logging.basicConfig(level=logging.INFO)
+OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+
+
+def calculate(node):
+    """Evaluate + - * / on numbers only. Safer than eval(), which would run any code."""
+    if isinstance(node, ast.Expression):
+        return calculate(node.body)
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return node.value
+    if isinstance(node, ast.BinOp) and type(node.op) in OPERATORS:
+        return OPERATORS[type(node.op)](calculate(node.left), calculate(node.right))
+    raise ValueError("only + - * / on numbers is supported")
 
 
 class CalculatorTool(Tool):
@@ -21,8 +35,7 @@ class CalculatorTool(Tool):
     def __call__(self, expression: str) -> float:
         """Evaluate a mathematical expression."""
         try:
-            result = eval(expression)
-            return result
+            return calculate(ast.parse(expression.strip(), mode="eval"))
         except Exception as e:
             return f"Error: {str(e)}"
 
@@ -56,8 +69,14 @@ class SimpleAgent(Agent):
             ],
         )
         
-        # Execute plan (simplified)
-        response = f"Executed: {task}\nThought: {thought}"
+        # Execute the plan one step at a time
+        match = re.search(r"\d[\d\s.+*/()-]*", task)
+        expression = match.group().strip() if match else ""
+        calculator = self.tools[0]
+        response = f"{expression} = {calculator(expression)}" if expression else "No calculation found"
+        for step, result in zip(plan.steps, [expression, response, response]):
+            self.planner.execute_step(plan.id, step.id, result)
+        self.memory.add_message("assistant", response)
         
         self.execution_history.append({
             "task": task,
@@ -68,7 +87,7 @@ class SimpleAgent(Agent):
     
     def think(self, context: str) -> str:
         """Reason about a task."""
-        return f"Thinking about: {context}..."
+        return f"This needs the calculator: {context}"
 
 
 if __name__ == "__main__":

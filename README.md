@@ -1,373 +1,134 @@
-# Agentic AI Projects 🤖
+# agentic-projects: the building blocks of an AI agent
 
-A comprehensive open-source framework for building, deploying, and scaling autonomous AI agents. This repository contains production-ready implementations of various agentic patterns and use cases.
+[![ci](https://github.com/shravan2705/agentic-projects/actions/workflows/ci.yml/badge.svg)](https://github.com/shravan2705/agentic-projects/actions/workflows/ci.yml)
 
-## Table of Contents
+Small Python classes that show how an agent is put together: **tools, memory, a planner and a team of agents**.
+Read them, run the examples, then build your own agent on top.
 
-- [Overview](#overview)
-- [Features](#features)
-- [Quick Start](#quick-start)
-- [Project Structure](#project-structure)
-- [Use Cases](#use-cases)
-- [Installation](#installation)
-- [Examples](#examples)
-- [Contributing](#contributing)
+> **This is a learning skeleton, not a production framework.** The examples run offline without a model.
+> Most use cases return placeholder text that shows where your own logic goes. The table below says which.
 
-## Overview
+## Quick start
 
-Agentic AI Projects is a unified framework for developing intelligent autonomous agents that can reason, plan, execute tasks, and collaborate with other agents. Built from the ground up for production use with enterprise-grade reliability.
-
-## Features
-
-✨ **Core Capabilities**
-- Autonomous reasoning and planning
-- Multi-agent orchestration and communication
-- Tool integration and API management
-- Persistent and contextual memory
-- Error recovery and self-healing
-- Human-in-the-loop approval workflows
-- Real-time monitoring and logging
-
-🔧 **Developer Experience**
-- Simple, intuitive API
-- Extensive documentation and examples
-- Type hints and IDE support
-- Plugin architecture for extensibility
-- Built-in debugging tools
-
-🚀 **Production Ready**
-- Distributed execution support
-- Load balancing and scaling
-- Security and access control
-- Audit logging and compliance
-- Performance optimization
-
-## Quick Start
-
-### Installation
+You need Python 3.10 or newer.
 
 ```bash
-# Clone the repository
-git clone https://github.com/shravan2705/agenti-ai-projects.git
-cd agenti-ai-projects
+git clone https://github.com/shravan2705/agentic-projects
+cd agentic-projects
 
-# Install dependencies
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your API keys
+python -m examples.basic_agent           # one agent with a calculator tool
+python -m examples.multi_agent_system    # two agents working on the same task
+python -m unittest discover -s tests     # 9 tests
 ```
 
-### Your First Agent
+On Windows, activate with `.venv\Scripts\activate`. Run the commands from the repository folder.
+
+Real output of `python -m examples.basic_agent`:
+
+```text
+Task: What is 10 + 5?
+Result: 10 + 5 = 15
+
+Task: Calculate 20 * 3
+Result: 20 * 3 = 60
+
+Task: Solve 100 / 4
+Result: 100 / 4 = 25.0
+
+Agent Status:
+{'name': 'BasicAgent', 'status': 'ready', 'tools_count': 1, 'iterations': 3}
+```
+
+## Build your first agent
+
+Save this as `my_agent.py` in the repository folder and run `python my_agent.py`:
 
 ```python
-from core.agent import Agent, AgentConfig
-from core.memory import ConversationMemory
-from core.tools import Tool
+from core import Agent, AgentConfig, ConversationMemory, Tool
+
 
 class GreetingTool(Tool):
-    """A simple greeting tool"""
     def __init__(self):
-        super().__init__(name="greet", description="Greets the user")
-    
+        super().__init__(name="greet", description="Greets someone by name")
+
     def __call__(self, name: str) -> str:
-        return f"Hello, {name}! Welcome to Agentic AI."
+        return f"Hello, {name}!"
 
-# Your first agent will go here
+
+class GreetingAgent(Agent):
+    def think(self, context: str) -> str:
+        return f"I should greet {context}"
+
+    def run(self, task: str, **kwargs) -> str:
+        self.memory.add_message("user", task)
+        reply = self.tools[0](task)
+        self.memory.add_message("assistant", reply)
+        return reply
+
+
+agent = GreetingAgent(AgentConfig(name="Greeter"), tools=[GreetingTool()], memory=ConversationMemory())
+print(agent.run("Sam"))             # Hello, Sam!
+print(agent.memory.get_context())   # the conversation so far
 ```
 
-## Project Structure
+## What's inside
 
-```
-agenti-ai-projects/
-│
-├── core/                              # Core framework
-│   ├── __init__.py
-│   ├── agent.py                      # Agent orchestration
-│   ├── memory.py                     # Memory management
-│   ├── tools.py                      # Tool base classes
-│   ├── planner.py                    # Planning engines
-│   └── reasoning.py                  # Reasoning engines
-│
-├── llm/                               # LLM integrations
-│   ├── __init__.py
-│   ├── base.py
-│   ├── openai_client.py
-│   └── anthropic_client.py
-│
-├── use_cases/                         # Production implementations
-│   ├── __init__.py
-│   ├── research_agent.py
-│   ├── code_assistant.py
-│   ├── data_analyst.py
-│   ├── customer_support.py
-│   └── content_creator.py
-│
-├── examples/                          # Quick start examples
-│   ├── basic_agent.py
-│   └── multi_agent_system.py
-│
-├── docs/                              # Documentation
-├── tests/                             # Test suite
-├── requirements.txt
-├── setup.py
-├── .env.example
-├── .gitignore
-├── LICENSE
-├── CONTRIBUTING.md
-└── README.md
-```
+| Part | File | What it does |
+|---|---|---|
+| **Agent** | `core/agent.py` | Base class: you write `run()` and `think()` |
+| **AgentTeam** | `core/agent.py` | Gives the same task to each agent in turn and collects the results |
+| **Tools** | `core/tools.py` | Tool base class, a registry, and schemas read from the function signature |
+| **Memory** | `core/memory.py` | Key-value store and conversation history, kept in memory only |
+| **Planner** | `core/planner.py` | Tracks a list of steps you give it. It doesn't create the steps itself |
+| **Reasoner** | `core/reasoning.py` | Placeholder: returns fixed steps and a fixed confidence score |
 
-## Use Cases
+### Use cases
 
-### 1. **Research Agent** 📚
-Autonomous research agent that gathers, synthesizes, and summarizes information from multiple sources.
-
-**Features:**
-- Web search and scraping
-- Information synthesis and summarization
-- Source citation and verification
-- Structured report generation
-
-### 2. **Code Assistant** 💻
-AI-powered coding companion for code review, optimization, and generation.
-
-**Features:**
-- Code analysis and optimization
-- Bug detection and fixing
-- Test generation
-- Documentation generation
-
-### 3. **Data Analyst** 📊
-Autonomous data exploration, visualization, and insight generation.
-
-**Features:**
-- Data exploration and profiling
-- Statistical analysis
-- Visualization generation
-- Anomaly detection
-- Predictive modeling
-
-### 4. **Financial Advisor** 💰
-Intelligent investment and financial planning assistant.
-
-**Features:**
-- Portfolio analysis
-- Market research and trend analysis
-- Risk assessment
-- Investment recommendations
-- Financial planning
-
-### 5. **Content Creator** ✍️
-Multi-format content generation and optimization.
-
-**Features:**
-- Blog post generation
-- Social media content creation
-- SEO optimization
-- Multi-language support
-- Fact-checking and verification
-
-### 6. **Customer Support Bot** 🎧
-Intelligent customer service with escalation capabilities.
-
-**Features:**
-- Ticket classification and routing
-- Knowledge base search
-- Issue resolution
-- Sentiment analysis
-- Human escalation
-
-### 7. **Workflow Automation** ⚙️
-Intelligent task automation and process optimization.
-
-**Features:**
-- Multi-step workflow orchestration
-- Conditional logic and branching
-- Error handling and retries
-- Audit logging
-- Integration with tools and APIs
-
-### 8. **Health & Wellness Advisor** 🏥
-Personalized health recommendations and wellness planning.
-
-**Features:**
-- Health assessment
-- Fitness planning
-- Nutrition guidance
-- Mental health support
-- Appointment scheduling
-
-### 9. **Legal Assistant** ⚖️
-AI-powered legal research and document analysis.
-
-**Features:**
-- Legal document analysis
-- Case research
-- Contract review
-- Compliance checking
-- Legal precedent search
-
-### 10. **DevOps Agent** 🔧
-Infrastructure automation and monitoring.
-
-**Features:**
-- Infrastructure provisioning
-- Log analysis and debugging
-- Performance optimization
-- Security scanning
-- Incident response
-
-## Installation
-
-### Prerequisites
-- Python 3.9+
-- pip or poetry
-
-### From Source
+| Use case | File | Status |
+|---|---|---|
+| Joke generator | `use_cases/joke_generator.py` | **Works:** fetches jokes from the public [JokeAPI](https://jokeapi.dev/) |
+| Research, code, data, support and content agents | `use_cases/` | **Placeholders:** the tools return sample values for you to replace |
 
 ```bash
-git clone https://github.com/shravan2705/agenti-ai-projects.git
-cd agenti-ai-projects
-pip install -r requirements.txt
+pip install requests
+python -m use_cases.joke_generator
 ```
 
-## Examples
+## Add a real model
 
-### Example 1: Basic Agent
+`llm/` has one client for Claude and one for OpenAI, with the same `generate()` method. API calls are billed to your account.
+
 ```bash
-python examples/basic_agent.py
+pip install "anthropic>=0.125"
+export ANTHROPIC_API_KEY=...
 ```
 
-### Example 2: Multi-Agent System
-```bash
-python examples/multi_agent_system.py
+```python
+from llm import AnthropicChat, Message
+
+reply = AnthropicChat().generate([
+    Message(role="system", content="Answer in one sentence."),
+    Message(role="user", content="What is an AI agent?"),
+])
+print(reply.content)
 ```
 
-## Architecture
+For OpenAI, run `pip install "openai>=1.0.0"`, set `OPENAI_API_KEY`, and use `OpenAIChat` instead.
+The Claude request is tested against a fake server. Neither client is tested against the real service, and streaming isn't implemented.
 
-```
-┌────────────────────────────────────────────────┐
-│           User Applications                     │
-└────────────────────────────────────────────────┘
-                      │
-┌────────────────────────────────────────────────┐
-│         Agentic Framework Layer                │
-│  ┌──────────────────────────────────────────┐ │
-│  │    Agent Orchestration & Planning        │ │
-│  │  (Reasoning, Planning, Execution)        │ │
-│  └──────────────────────────────────────────┘ │
-└────────────────────────────────────────────────┘
-    │              │              │
-    ▼              ▼              ▼
-┌─────────┐  ┌──────────┐  ┌────────────┐
-│   LLM   │  │ Memory   │  │   Tools    │
-│ Engines │  │ Storage  │  │ & APIs     │
-└─────────┘  └──────────┘  └────────────┘
-    │              │              │
-    └──────────────┼──────────────┘
-                   │
-┌────────────────────────────────────────────────┐
-│      External Services & Integrations          │
-│  (Web, DB, APIs, Cloud Services, etc.)        │
-└────────────────────────────────────────────────┘
-```
+## Limits
 
-## Key Components
-
-### Agent
-Core autonomous entity that reasons, plans, and executes tasks.
-
-### Tool
-Reusable interface for agent interactions with external systems.
-
-### Memory
-Persistent and ephemeral storage for agent context and learning.
-
-### Planner
-Breaks down complex tasks into executable steps.
-
-### Reasoner
-Evaluates options and makes intelligent decisions.
+- There is no loop in which a model chooses tools. For that, see [build-ai-agents](https://github.com/shravan2705/build-ai-agents).
+- Nothing is saved to disk. For memory that survives a restart, see [memory-agent](https://github.com/shravan2705/memory-agent).
+- There is no login, encryption or human approval step.
 
 ## Contributing
 
-We welcome contributions! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
-
-### To Get Started:
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
-## Roadmap
-
-- [x] Core agent framework
-- [ ] Advanced multi-agent coordination
-- [ ] Agentic workflows and DAGs
-- [ ] Visual debugging dashboard
-- [ ] Agent marketplace
-- [ ] Benchmark suite
-- [ ] Cloud deployment templates
-- [ ] Enterprise licensing
-
-## Documentation
-
-- [Getting Started](./docs/getting-started.md)
-- [API Reference](./docs/api-reference.md)
-- [Use Case Guides](./docs/use-cases/)
-- [Architecture](./docs/architecture.md)
-- [Deployment Guide](./docs/deployment.md)
-
-## Performance & Scalability
-
-- Handles 1000+ concurrent agents
-- Sub-second latency for most operations
-- Horizontal scaling with distributed execution
-- Optimized memory management
-
-## Security
-
-- End-to-end encryption for sensitive data
-- Role-based access control
-- Audit logging for compliance
-- API key and token management
-- SOC 2 Type II compliant
+Turning a placeholder into something that works is the most useful contribution. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT License - see [LICENSE](./LICENSE) for details
-
-## Community
-
-- 💬 [GitHub Discussions](https://github.com/shravan2705/agenti-ai-projects/discussions)
-- 🐛 [Issue Tracker](https://github.com/shravan2705/agenti-ai-projects/issues)
-- 📧 [Email Support](mailto:support@agentic-ai.dev)
-
-## Citation
-
-If you use Agentic AI Projects in your research, please cite:
-
-```bibtex
-@software{agentic_ai_2024,
-  title={Agentic AI Projects: A Framework for Autonomous Agent Development},
-  author={Shravan},
-  year={2024},
-  url={https://github.com/shravan2705/agenti-ai-projects}
-}
-```
-
-## Acknowledgments
-
-Built with inspiration from cutting-edge research in:
-- Multi-Agent Systems
-- Autonomous Reasoning
-- LLM-powered Agents
-- Intelligent Automation
-
----
-
-**⭐ Please star this repository if you find it helpful!**
-
-Made with ❤️ by the Agentic AI community
+Released under the [MIT License](LICENSE).
